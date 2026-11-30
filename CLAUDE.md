@@ -116,6 +116,14 @@ bak et snitt, og si fra når et tall bygger på for få punkter. Brukeren fanget
 en 2-dagers «ukesverdi» presentert ved siden av 7-dagers snitt — den feilen
 skal ikke gjentas.
 
+## Kalenderen er bare lesing, og bare i minnet
+
+`kalender.js` leser `GCAL_ICS_URL` (Google sin hemmelige iCal-adresse — en
+nøkkel). **Skriv aldri avtaler eller titler til disk**, heller ikke til
+data-repoet eller dashboardet: titlene sier hvor brukeren er og med hvem. Og
+heldagsdatoer fra node-ical er midnatt i maskinens tidssone, ikke UTC — se
+`lib/kalender.js`.
+
 ## Skriving mot Garmin
 
 Alle skrive-verktøy har tørrkjøring som standard og en `apply`-sikring i tillegg.

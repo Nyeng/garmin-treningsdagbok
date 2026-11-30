@@ -9,7 +9,8 @@
     "push-workout": "node push-workout.js",
     "push-strength": "node push-strength.js",
     "dashboard": "node build-dashboard.js",
-    "test": "node test-fit.js"
+    "test": "node test-fit.js",
+    "kalender": "node kalender.js"
   },
   "keywords": [],
   "author": "",
@@ -21,6 +22,7 @@
   "dependencies": {
     "@garmin/fitsdk": "^21.212.0",
     "fflate": "^0.8.3",
-    "garmin-connect": "^1.6.2"
+    "garmin-connect": "^1.6.2",
+    "node-ical": "0.27.3"
   }
 }

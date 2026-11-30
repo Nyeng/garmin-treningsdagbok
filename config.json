@@ -1,12 +1,12 @@
 {
   "races": [
     {
-      "name": "10 km Jessheim Vintermaraton",
+      "name": "10 km ASICS Sentrumsløpet",
       "distance_km": 10,
-      "goal": "pers under 36:15, sub 36:00 (3:36/km) hvis formen er der",
+      "goal": "sub 36:00 (3:36/km)",
       "goal_seconds": 2160,
-      "note": "Hovedmålet høsten 2026. Flat løype. PR 36:15 (Hytteplan 18.10.2025, offisiell tid).",
-      "date": "2026-11-08"
+      "note": "Hovedmålet våren 2027. Gateløp i Oslo sentrum. PR 36:15 (Hytteplan 18.10.2025, offisiell tid). Jessheim 08.11.2026 ble 37:37 klokketid.",
+      "date": "2027-04-24"
     },
     {
       "name": "5 km",

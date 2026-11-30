@@ -52,6 +52,7 @@ private API-et som Garmin Connect-appen selv bruker, via
 | `push-plan.js` | hele planen fra `plan.json` (i data-repoet) → daterte økter i **treningskalenderen** |
 | `push-strength.js` | faste styrkeøkter → øktbiblioteket i Garmin |
 | `push-loype.js` | en rute → løype (course) i Garmin |
+| `kalender.js` | planen ved siden av Google-kalenderen din — foreslår bytte når en hardøkt krasjer med en kveldsavtale |
 | `finn-loype.js` / `finn-bakke.js` | finner flate teststrekk og jevne intervallbakker fra OSM + Kartverket (**Norge**) |
 | `fix-threshold.js` / `fix-strength.js` | retter terskelverdier og loggede styrkesett ved kilden |
 | `build-dashboard.js` | statisk `dashboard.html` med form, volum og restitusjon over tid |
@@ -350,6 +351,38 @@ etterlate seks halvpushede økter i Garmin.
 
 **Fallgruve:** `calendar-service` er **0-indeksert på måned** — oktober er
 `month/9`. En 1-indeksert forespørsel gir en tom kalender, ikke en feil.
+
+---
+
+## Kalender: planen mot kveldene (`kalender.js`)
+
+Leser din private kalender som iCal og legger den ved siden av `plan.json`, så
+øktvalget kan tas med kveldene i tankene.
+
+```bash
+export GCAL_ICS_URL='https://calendar.google.com/calendar/ical/.../basic.ics'   # i ~/.zshrc
+node kalender.js               # 14 dager fra i dag
+node kalender.js --dager 7 --fra 2027-01-04
+```
+
+Adressen finner du i Google Kalender under *Innstillinger → kalenderen →
+Integrer kalender → Hemmelig adresse i iCal-format*. **Den er en nøkkel:**
+alle som har den, leser hele kalenderen. Legg den bare i `~/.zshrc`, aldri i et
+repo. Lekker den, tilbakestill den samme sted.
+
+Verktøyet skriver ingenting til disk og flytter ingenting. Det markerer:
+
+- **Hardøkt + avtale som starter før 18:30** (eller heldagsavtale): foreslår å
+  bytte med nærmeste dag innen to døgn som har ledig kveld og ikke legger to
+  hardøkter inntil hverandre. Fredag er unntatt, fordi macen går hjem med
+  kollektiv da. På hverdager nevnes også alternativet å ta dragene på vei inn.
+- **Langtur + avtale på formiddagen** i helga.
+
+En hardøkt er en økt med fartsmål (`pace`) på minst ett steg. En langtur er en
+økt med «langtur» i navnet. Avtaler merket *ledig* (`TRANSP:TRANSPARENT`) og
+avlyste avtaler hoppes over. Reglene står samlet øverst i `kalender.js`.
+
+`GCAL_ICS_URL` kan også være en filsti til en `.ics`, praktisk for testing.
 
 ---
 
