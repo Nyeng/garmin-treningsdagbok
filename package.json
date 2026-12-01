@@ -10,7 +10,8 @@
     "push-strength": "node push-strength.js",
     "dashboard": "node build-dashboard.js",
     "test": "node test-fit.js",
-    "kalender": "node kalender.js"
+    "kalender": "node kalender.js",
+    "synk-kalender": "node synk-kalender.js"
   },
   "keywords": [],
   "author": "",

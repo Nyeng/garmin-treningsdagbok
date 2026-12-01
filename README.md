@@ -52,7 +52,7 @@ private API-et som Garmin Connect-appen selv bruker, via
 | `push-plan.js` | hele planen fra `plan.json` (i data-repoet) → daterte økter i **treningskalenderen** |
 | `push-strength.js` | faste styrkeøkter → øktbiblioteket i Garmin |
 | `push-loype.js` | en rute → løype (course) i Garmin |
-| `kalender.js` | planen ved siden av Google-kalenderen din — foreslår bytte når en hardøkt krasjer med en kveldsavtale |
+| `synk-kalender.js` / `kalender.js` | kveldsblokker fra Google-kalenderen (uten titler) → data-repoet; planen ved siden av dem, med bytteforslag ved kollisjon |
 | `finn-loype.js` / `finn-bakke.js` | finner flate teststrekk og jevne intervallbakker fra OSM + Kartverket (**Norge**) |
 | `fix-threshold.js` / `fix-strength.js` | retter terskelverdier og loggede styrkesett ved kilden |
 | `build-dashboard.js` | statisk `dashboard.html` med form, volum og restitusjon over tid |
@@ -356,31 +356,56 @@ etterlate seks halvpushede økter i Garmin.
 
 ## Kalender: planen mot kveldene (`kalender.js`)
 
-Leser din private kalender som iCal og legger den ved siden av `plan.json`, så
-øktvalget kan tas med kveldene i tankene.
+Leser den private kalenderen din som iCal og legger den ved siden av
+`plan.json`, så øktvalget kan tas med kveldene i tankene. Kalenderen synkes av
+`sync.yml` i data-repoet, sammen med Garmin-dataene. Det trengs altså ingenting
+på maskinen din.
+
+**Oppsett, én gang:** hent adressen i Google Kalender under *Innstillinger →
+kalenderen → Integrer kalender → Hemmelig adresse i iCal-format*, og legg den
+som secret i data-repoet:
 
 ```bash
-export GCAL_ICS_URL='https://calendar.google.com/calendar/ical/.../basic.ics'   # i ~/.zshrc
-node kalender.js               # 14 dager fra i dag
+gh secret set GCAL_ICS_URL --repo <bruker>/garmin-data   # limer inn adressen når den spør
+```
+
+**Adressen er en nøkkel:** alle som har den, leser hele kalenderen. Den skal bare
+ligge som secret, aldri i en fil. Lekker den, tilbakestill den i Google og sett
+secreten på nytt.
+
+**Hva som lagres:** `synk-kalender.js` skriver `kalender.json` til data-repoet
+med **bare klokkeslett**, tre uker fram, for eksempel `{"fra": "17:30", "til":
+"20:00"}`. Titlene leses aldri ut av prosessen: de sier hvor du er og med hvem,
+mens klokkeslettene bare sier at du er opptatt. Mangler secreten eller svarer
+ikke kalenderen, får synken en advarsel og fortsetter. Den forrige fila blir da
+liggende.
+
+**Hvor det vises:**
+
+- **Dashboardet:** under «denne uka» og «neste uke» står kveldsblokkene og
+  eventuelle varsler på hver planlagt dag.
+- **Terminalen:** etter `git pull` i data-repoet:
+
+```bash
+node kalender.js               # 14 dager fra i dag, fra kalender.json
 node kalender.js --dager 7 --fra 2027-01-04
 ```
 
-Adressen finner du i Google Kalender under *Innstillinger → kalenderen →
-Integrer kalender → Hemmelig adresse i iCal-format*. **Den er en nøkkel:**
-alle som har den, leser hele kalenderen. Legg den bare i `~/.zshrc`, aldri i et
-repo. Lekker den, tilbakestill den samme sted.
+  Er `GCAL_ICS_URL` satt i miljøet, leser verktøyet kalenderen live i stedet og
+  viser titlene. Det er praktisk på egen maskin, men ikke nødvendig.
 
-Verktøyet skriver ingenting til disk og flytter ingenting. Det markerer:
+**Reglene** (`vurderPlan` i `lib/kalender.js`, delt av dashboardet og terminalen):
 
-- **Hardøkt + avtale som starter før 18:30** (eller heldagsavtale): foreslår å
-  bytte med nærmeste dag innen to døgn som har ledig kveld og ikke legger to
+- **Hardøkt + avtale som starter før 18:30** (eller heldagsavtale): forslag
+  om å bytte med nærmeste dag innen to døgn som har ledig kveld og ikke legger to
   hardøkter inntil hverandre. Fredag er unntatt, fordi macen går hjem med
-  kollektiv da. På hverdager nevnes også alternativet å ta dragene på vei inn.
+  kollektiv da. På hverdager nevnes også dragene på vei inn som alternativ.
 - **Langtur + avtale på formiddagen** i helga.
 
 En hardøkt er en økt med fartsmål (`pace`) på minst ett steg. En langtur er en
 økt med «langtur» i navnet. Avtaler merket *ledig* (`TRANSP:TRANSPARENT`) og
-avlyste avtaler hoppes over. Reglene står samlet øverst i `kalender.js`.
+avlyste avtaler hoppes over. Verktøyet foreslår, men flytter ingenting.
+Endringen gjøres i `plan.json` som før.
 
 `GCAL_ICS_URL` kan også være en filsti til en `.ics`, praktisk for testing.
 

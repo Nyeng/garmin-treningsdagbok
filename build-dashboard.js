@@ -10,6 +10,7 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { ROOT, DATA } from './lib/paths.js';
+import { vurderPlan } from './lib/kalender.js';
 
 const summary = JSON.parse(readFileSync(join(DATA, 'summary.json'), 'utf8'));
 const cfg = JSON.parse(readFileSync(join(ROOT, 'config.json'), 'utf8'));
@@ -522,6 +523,25 @@ nesteMandag.setDate(nesteMandag.getDate() + 1);
 const nesteUkeStart = nesteMandag.toISOString().slice(0, 10);
 const nesteUkeDatoer = datesBetween(nesteUkeStart, endOfIsoWeek(nesteUkeStart));
 
+// Kveldsblokker fra kalender.json (synk-kalender.js) — bare klokkeslett, ingen
+// titler. Reglene er de samme som i `node kalender.js` (lib/kalender.js).
+const kalenderPath = join(DATA, 'kalender.json');
+const kalender = existsSync(kalenderPath) ? JSON.parse(readFileSync(kalenderPath, 'utf8')) : null;
+const kalenderVurdering = kalender
+    ? vurderPlan({ økter: plan?.workouts ?? [], avtaler: kalender.dager ?? {}, datoer: [...ukeDatoer, ...nesteUkeDatoer], idag: today })
+    : {};
+function kalenderHtml(dato) {
+    const v = kalenderVurdering[dato];
+    if (!v) return '';
+    const kveld = v.kveld.length
+        ? `<div class="plan-kveld">Kveld: ${esc(v.kveld.map((a) => (a.heldag ? 'heldagsavtale' : `${a.fra}–${a.til}`)).join(', '))}</div>`
+        : '';
+    const varsel = v.advarsler.length
+        ? `<div class="plan-varsel">⚠ ${v.advarsler.map(esc).join('<br>')}</div>`
+        : '';
+    return kveld + varsel;
+}
+
 // Kompakt drag-for-drag-oppsummering for en økt med gyldige splits — samme
 // fallgruve-filter som pulsdrift-grafen (ugyldige/for korte lap droppes).
 function lapsSammendrag(run) {
@@ -568,6 +588,7 @@ function renderUkeRader(datoer) {
   <div class="plan-body">
     <div class="plan-name">${erFortid ? '— ' : ''}${esc(w.name)}</div>
     <div class="plan-steps">${esc(describeSteps(w.steps))}</div>
+    ${erFortid ? '' : kalenderHtml(dato)}
     ${w.rationale && !erFortid ? `<div class="plan-rationale">${esc(w.rationale)}</div>` : ''}
   </div>
 </div>`).join('\n');
@@ -646,6 +667,8 @@ h2 { font-size: 1rem; margin: 22px 0 8px; }
 .plan-steps, .plan-actual { color: var(--ink-2); font-size: 0.8rem; margin-top: 2px; }
 .plan-actual-name { color: var(--muted); }
 .plan-laps { color: var(--muted); font-size: 0.75rem; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.plan-kveld { color: var(--ink-2); font-size: 0.78rem; margin-top: 4px; }
+.plan-varsel { color: var(--ink); font-size: 0.78rem; margin-top: 4px; padding: 6px 8px; border-left: 3px solid var(--sleep-fair); }
 .plan-rationale { color: var(--muted); font-size: 0.78rem; margin-top: 4px; font-style: italic; }
 .bar-sick { fill: var(--muted); opacity: 0.5; }
 .band { fill: var(--bad); opacity: 0.08; }

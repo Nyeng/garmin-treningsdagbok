@@ -116,13 +116,20 @@ bak et snitt, og si fra når et tall bygger på for få punkter. Brukeren fanget
 en 2-dagers «ukesverdi» presentert ved siden av 7-dagers snitt — den feilen
 skal ikke gjentas.
 
-## Kalenderen er bare lesing, og bare i minnet
+## Kalenderen: klokkeslett ja, titler aldri
 
-`kalender.js` leser `GCAL_ICS_URL` (Google sin hemmelige iCal-adresse — en
-nøkkel). **Skriv aldri avtaler eller titler til disk**, heller ikke til
-data-repoet eller dashboardet: titlene sier hvor brukeren er og med hvem. Og
-heldagsdatoer fra node-ical er midnatt i maskinens tidssone, ikke UTC — se
-`lib/kalender.js`.
+`GCAL_ICS_URL` er Google sin hemmelige iCal-adresse — en nøkkel. Den bor som
+secret i data-repoet, og `sync.yml` kjører `synk-kalender.js`. **Ikke foreslå
+`~/.zshrc`**: brukeren bytter maskin, og synken skal ikke avhenge av en.
+
+`kalender.json` i data-repoet har **bare klokkeslett**. Titler skrives aldri til
+disk, logg, dashboard eller commit: de sier hvor brukeren er og med hvem.
+`tilBlokker()` i `lib/kalender.js` er den eneste veien ut. Feilmeldinger skal
+heller aldri inneholde adressen, fordi de havner i Actions-loggen.
+
+Reglene (`vurderPlan`) deles av `kalender.js` og `build-dashboard.js` — legg
+dem aldri i bare den ene. Heldagsdatoer fra node-ical er midnatt i maskinens
+tidssone, ikke UTC (Actions kjører i UTC, Mac-en i Europe/Oslo). Test begge.
 
 ## Skriving mot Garmin
 
