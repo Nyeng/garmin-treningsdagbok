@@ -21,6 +21,9 @@
 //     ]
 //   }
 //
+// Skiføre: "skifore": true øverst i planen gjør økter med "ski"-felt til
+// skidager — se lib/plan.js.
+//
 // Hver økt bruker NØYAKTIG samme steg-skjema som workout.json — se toppen av
 // push-workout.js. Begge går gjennom lib/workout-spec.js.
 //
@@ -34,6 +37,7 @@ import { join } from 'node:path';
 import { connect, endpoints } from './lib/garmin.js';
 import { DATA, ROOT } from './lib/paths.js';
 import { buildFromSpec, isoDateFromName, toDisplayDate } from './lib/workout-spec.js';
+import { blirSki, skiføre } from './lib/plan.js';
 
 const args = process.argv.slice(2);
 const dryRun = args.includes('--dry-run');
@@ -68,7 +72,11 @@ const utgåtte = økter.length - kommende.length;
 
 // Bygg alt FØR noe sendes: en plan som feiler på økt 7 av 12 skal ikke ha
 // lagt igjen seks halvpushede økter i Garmin.
-const bygget = kommende.map((ø) => {
+// Skidager pushes ikke, men de står fortsatt i `kommende`, så spennet (og
+// dermed ryddingen under) dekker dem. En løpeøkt som alt ligger på en dag som
+// nå er skidag, blir derfor ryddet bort. Se lib/plan.js.
+const skidager = kommende.filter((ø) => blirSki(plan, ø));
+const bygget = kommende.filter((ø) => !blirSki(plan, ø)).map((ø) => {
     try {
         return { spec: ø, workout: buildFromSpec(ø) };
     } catch (e) {
@@ -78,7 +86,10 @@ const bygget = kommende.map((ø) => {
 
 if (dryRun) {
     console.log(`Plan: ${plan.name ?? '(uten navn)'}`);
-    console.log(`${bygget.length} økter å planlegge${utgåtte ? `, ${utgåtte} utgåtte hoppes over` : ''}\n`);
+    console.log(`${bygget.length} økter å planlegge${utgåtte ? `, ${utgåtte} utgåtte hoppes over` : ''}`);
+    console.log(`Skiføre: ${skiføre(plan) ? 'JA' : 'nei'}${skidager.length ? ` — ${skidager.length} dag(er) blir ski og pushes ikke` : ''}\n`);
+    for (const ø of skidager) console.log(`  ${ø.date}  ⛷ ${ø.ski}  (i stedet for «${ø.name}»)`);
+    if (skidager.length) console.log('');
     for (const { spec, workout } of bygget) {
         const steg = workout.workoutSegments[0].workoutSteps;
         const beskriv = steg.map((s) => s.type === 'RepeatGroupDTO'
@@ -149,6 +160,7 @@ for (const { spec, workout } of bygget) {
     ok++;
 }
 
+for (const ø of skidager) console.log(`  ${ø.date}  ⛷ ${ø.ski}  → skiføre, ingen løpeøkt`);
 console.log(`\n${ok} økt(er) pushet og lagt i treningskalenderen.`);
 if (utgåtte) console.log(`${utgåtte} utgått(e) økt(er) i plan.json ble hoppet over.`);
 console.log('De dukker opp på klokka på sin dato (Garmin synker kalenderen selv).');

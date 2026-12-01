@@ -352,6 +352,28 @@ etterlate seks halvpushede økter i Garmin.
 **Fallgruve:** `calendar-service` er **0-indeksert på måned** — oktober er
 `month/9`. En 1-indeksert forespørsel gir en tom kalender, ikke en feil.
 
+
+### Skiføre-bryteren
+
+Øverst i `plan.json`:
+
+```json
+"skifore": false
+```
+
+Økter som kan erstattes av ski, får et `ski`-felt:
+
+```json
+{ "date": "2027-01-09", "name": "Rolig 8 km", "ski": "Ski 1,5 t rolig", "steps": [ … ] }
+```
+
+**`"skifore": true`** gjør hver økt med `ski` til en skidag. Løpeøkta pushes
+ikke, og ligger den allerede i Garmin-kalenderen, ryddes den bort. Dashboardet
+viser da ski-teksten. **`false`** gir løpeøktene tilbake ved neste push.
+Økter uten `ski`, for eksempel kvalitetsøktene, påvirkes aldri. Den enkleste
+måten å slå bryteren av og på er å redigere fila på github.com, også fra
+mobilen. Pushen trigger `push-plan.yml` som vanlig.
+
 ---
 
 ## Kalender: planen mot kveldene (`kalender.js`)

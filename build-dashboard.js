@@ -11,6 +11,7 @@ import { join } from 'node:path';
 
 import { ROOT, DATA } from './lib/paths.js';
 import { vurderPlan } from './lib/kalender.js';
+import { blirSki, skiføre } from './lib/plan.js';
 
 const summary = JSON.parse(readFileSync(join(DATA, 'summary.json'), 'utf8'));
 const cfg = JSON.parse(readFileSync(join(ROOT, 'config.json'), 'utf8'));
@@ -528,7 +529,7 @@ const nesteUkeDatoer = datesBetween(nesteUkeStart, endOfIsoWeek(nesteUkeStart));
 const kalenderPath = join(DATA, 'kalender.json');
 const kalender = existsSync(kalenderPath) ? JSON.parse(readFileSync(kalenderPath, 'utf8')) : null;
 const kalenderVurdering = kalender
-    ? vurderPlan({ økter: plan?.workouts ?? [], avtaler: kalender.dager ?? {}, datoer: [...ukeDatoer, ...nesteUkeDatoer], idag: today })
+    ? vurderPlan({ økter: (plan?.workouts ?? []).map((w) => (blirSki(plan, w) ? { date: w.date, name: `⛷ ${w.ski}` } : w)), avtaler: kalender.dager ?? {}, datoer: [...ukeDatoer, ...nesteUkeDatoer], idag: today })
     : {};
 function kalenderHtml(dato) {
     const v = kalenderVurdering[dato];
@@ -586,8 +587,9 @@ function renderUkeRader(datoer) {
     return planer.map((w) => `<div class="plan-item${dato === today ? ' today' : ''}${erFortid ? ' missed' : ''}">
   <div class="plan-when">${naar}</div>
   <div class="plan-body">
-    <div class="plan-name">${erFortid ? '— ' : ''}${esc(w.name)}</div>
-    <div class="plan-steps">${esc(describeSteps(w.steps))}</div>
+    <div class="plan-name">${erFortid ? '— ' : ''}${blirSki(plan, w) ? `⛷ ${esc(w.ski)}` : esc(w.name)}</div>
+    <div class="plan-steps">${blirSki(plan, w) ? `Skiføre — i stedet for ${esc(w.name)}` : esc(describeSteps(w.steps))}</div>
+    ${w.ski && !skiføre(plan) && !erFortid ? `<div class="plan-kveld">Ved skiføre: ${esc(w.ski)}</div>` : ''}
     ${erFortid ? '' : kalenderHtml(dato)}
     ${w.rationale && !erFortid ? `<div class="plan-rationale">${esc(w.rationale)}</div>` : ''}
   </div>

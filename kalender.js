@@ -17,6 +17,7 @@
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { DATA, ROOT } from './lib/paths.js';
+import { blirSki } from './lib/plan.js';
 import { hentAvtaler, lokalDato, plussDager, ukedag, kortDato, tidsrom, erHard, erLangtur, vurderPlan, REGLER } from './lib/kalender.js';
 
 const args = process.argv.slice(2);
@@ -30,7 +31,9 @@ const fraDato = arg('--fra', idag);
 const datoer = Array.from({ length: antallDager }, (_, i) => plussDager(fraDato, i));
 
 const PLAN = [join(DATA, 'plan.json'), join(ROOT, 'plan.json')].find(existsSync);
-const økter = PLAN ? (JSON.parse(readFileSync(PLAN, 'utf8')).workouts ?? []) : [];
+const plan = PLAN ? JSON.parse(readFileSync(PLAN, 'utf8')) : {};
+// Skidager vises og vurderes som skiøkta, ikke løpeøkta (se lib/plan.js).
+const økter = (plan.workouts ?? []).map((ø) => (blirSki(plan, ø) ? { date: ø.date, name: `⛷ ${ø.ski}` } : ø));
 
 let avtaler;
 let kildeTekst;
